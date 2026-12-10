@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1f4e5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Lean-notities</title>
+<style>
+  :root {
+    --inkt: #1c2b33; --zacht: #5b6b73; --lijn: #d5dde1; --vlak: #f3f6f7; --wit: #ffffff;
+    --hoofd: #1f4e5f; --hoofd-donker: #163a47; --probleem: #b3402e; --idee: #2f7d4f;
+    --hint: #fff4d6; --hint-rand: #e0b84a; --gevaar: #a4262c;
+  }
+  * { box-sizing: border-box; }
+  button { font-family: inherit; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.4;
+    color: var(--inkt); background: var(--vlak); }
+  header { background: var(--hoofd); color: #fff; padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top));
+    display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; font-weight: 600; }
+  header button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 8px; padding: 8px 12px; font-size: 15px; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 14px calc(40px + env(safe-area-inset-bottom)); }
+  .privacy { font-size: 14px; color: var(--zacht); margin: 2px 2px 12px; }
+  .balk { background: #fde7e9; border: 1px solid var(--gevaar); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; }
+  .kaart { background: var(--wit); border: 1px solid var(--lijn); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .soortkeuze { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .soortkeuze button { padding: 12px 8px; font-size: 16px; border-radius: 10px; border: 2px solid var(--lijn); background: var(--wit); color: var(--inkt); font-weight: 600; }
+  .soortkeuze button[aria-pressed="true"][data-soort="probleem"] { border-color: var(--probleem); background: #fbeeeb; color: var(--probleem); }
+  .soortkeuze button[aria-pressed="true"][data-soort="jaarplan"] { border-color: var(--idee); background: #eaf5ee; color: var(--idee); }
+  label, .label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 16px; }
+  label:first-child { margin-top: 0; }
+  .hulp { font-weight: 400; color: var(--zacht); font-size: 14px; display: block; }
+  input[type="text"], textarea { width: 100%; font: inherit; color: inherit; padding: 10px 12px; border: 1px solid #aab7bd; border-radius: 10px; background: #fff; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, textarea:focus, button:focus-visible, summary:focus-visible { outline: 3px solid #7fb5c8; outline-offset: 1px; }
+  .hint { background: var(--hint); border: 1px solid var(--hint-rand); border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 14.5px; }
+  .hint ul { margin: 4px 0 0; padding-left: 18px; }
+  details { margin-top: 12px; border-top: 1px solid var(--lijn); padding-top: 4px; }
+  summary { padding: 10px 0; font-weight: 600; color: var(--hoofd); cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { padding: 9px 14px; border-radius: 999px; border: 1px solid #aab7bd; background: #fff; font-size: 15px; color: var(--inkt); }
+  .chips button[aria-pressed="true"] { background: var(--hoofd); border-color: var(--hoofd); color: #fff; }
+  .knoppen { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .primair { flex: 1; background: var(--hoofd); color: #fff; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 600; }
+  .primair:active { background: var(--hoofd-donker); }
+  .gewoon { background: #fff; color: var(--inkt); border: 1px solid #aab7bd; border-radius: 10px; padding: 12px 14px; font-size: 16px; }
+  .gevaar { color: var(--gevaar); border-color: var(--gevaar); }
+  h2 { font-size: 18px; margin: 22px 2px 8px; }
+  .lijstkop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 10px; }
+  .notitie { background: #fff; border: 1px solid var(--lijn); border-left: 6px solid var(--probleem); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .notitie.jaarplan { border-left-color: var(--idee); }
+  .notitie.opgepakt { opacity: .7; }
+  .notitie .kop { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13.5px; color: var(--zacht); }
+  .notitie .kop span { white-space: nowrap; }
+  .notitie .soort { font-weight: 700; color: var(--probleem); text-transform: uppercase; letter-spacing: .03em; font-size: 12.5px; }
+  .notitie.jaarplan .soort { color: var(--idee); }
+  .notitie .wat { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .notitie .details { font-size: 14.5px; color: var(--zacht); overflow-wrap: anywhere; }
+  .notitie .acties { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .notitie .acties button { padding: 7px 12px; font-size: 14.5px; }
+  .merk { font-size: 12.5px; border: 1px solid var(--lijn); border-radius: 999px; padding: 1px 8px; }
+  .leeg { color: var(--zacht); padding: 12px 2px; }
+  #toast { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); background: #1c2b33; color: #fff; border-radius: 10px;
+    padding: 12px 14px; display: flex; gap: 12px; align-items: center; z-index: 20; font-size: 15.5px; }
+  #toast span { flex: 1; }
+  #toast button { background: transparent; color: #9fd6ea; border: 0; font-size: 15.5px; font-weight: 700; padding: 4px; }
+  dialog { border: 0; border-radius: 14px; padding: 18px; width: min(92vw, 520px); color: var(--inkt); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h2 { margin: 0 0 10px; }
+  dialog .menu button { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
+  dialog p { margin: 8px 0; }
+  .klein { font-size: 14px; color: var(--zacht); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lean-notities</h1>
+  <button type="button" id="btnDeel">Naar pc</button>
+  <button type="button" id="btnMenu" aria-label="Menu">Menu</button>
+</header>
+<main>
+  <p class="privacy">Gebruik rollen, geen namen. Geen patiëntgegevens. Alles blijft op deze telefoon tot je zelf deelt.</p>
+  <div id="opslagfout" class="balk" hidden></div>
+
+  <section class="kaart" aria-label="Nieuwe notitie">
+    <div class="soortkeuze" role="group" aria-label="Soort notitie">
+      <button type="button" data-soort="probleem" aria-pressed="true">Probleem</button>
+      <button type="button" data-soort="jaarplan" aria-pressed="false">Jaarplan-idee</button>
+    </div>
+    <div id="formulier"></div>
+    <div class="knoppen">
+      <button type="button" class="gewoon" id="btnAnnuleer" hidden>Annuleren</button>
+      <button type="button" class="primair" id="btnBewaar">Bewaar notitie</button>
+    </div>
+  </section>
+
+  <h2>Mijn notities</h2>
+  <div class="lijstkop chips" role="group" aria-label="Welke notities tonen">
+    <button type="button" data-filter="open" aria-pressed="true">Open</button>
+    <button type="button" data-filter="opgepakt" aria-pressed="false">Opgepakt</button>
+  </div>
+  <div id="lijst"></div>
+</main>
+
+<div id="toast" hidden role="status" aria-live="polite"></div>
+<dialog id="dialoog"></dialog>
+<input type="file" id="terugzetBestand" accept=".json,.txt,application/json,text/plain" hidden>
+
+<script id="notitie-logic">
+/* Pure logica van de notitie-app: geen scherm, geen opslag. Wordt in de tests los geladen (node:vm). */
+(function () {
+  'use strict';
+
+  const SCHEMA_VERSIE = 1;
+  const BESTANDSOORT = 'notities';
+  const APP_NAAM = 'lean-notities';
+  const MAX_TEKST = 2000;
+  const MAX_NOTITIES = 2000;
+
+  /**
+   * De twee vaste formats. De veldnamen van "probleem" zijn dezelfde als de hulpvelden van de
+   * probleemstelling in de lean-analysetool (wat, waar, wanneer, omvang, voorWie), zodat een notitie
+   * zonder vertaalslag het begin van een project wordt. De velden van "jaarplan" sluiten aan op een
+   * doel in het jaarplan (titel, aanleiding, indicator, koppeling met andere plannen, thema).
+   */
+  const BRONNEN = { gezien: 'Zelf gezien', gehoord: 'Gehoord', vermoeden: 'Vermoeden' };
+  const RAAKT_AAN = ['Ziekenhuis', 'Maatschap', 'Afdeling radiologie', 'Zusterlocatie'];
+  const SOORTEN = {
+    probleem: {
+      naam: 'Probleem',
+      velden: [
+        { sleutel: 'wat', label: 'Wat zie je gebeuren?', hulp: 'Wat je zag of hoorde. Nog geen oorzaak en geen oplossing.', lang: true, verplicht: true,
+          voorbeeld: 'bv. Patiënten wachten na het onderzoek lang tot het infuus eruit gaat' },
+        { sleutel: 'waar', label: 'Waar in het proces?', voorbeeld: 'bv. balie, CT, verslaglegging' },
+        { sleutel: 'wanneer', label: 'Wanneer of hoe vaak?', voorbeeld: 'bv. elke maandagochtend, 3 keer deze week' },
+        { sleutel: 'omvang', label: 'Hoe groot?', voorbeeld: 'bv. 20 minuten per patiënt, 5 patiënten per dag' },
+        { sleutel: 'voorWie', label: 'Wie merkt het?', voorbeeld: 'bv. patiënt, verwijzer, laborant' },
+        { sleutel: 'bron', label: 'Hoe weet je het?', keuze: BRONNEN },
+        { sleutel: 'notitie', label: 'Verder nog iets?', lang: true }
+      ]
+    },
+    jaarplan: {
+      naam: 'Jaarplan-idee',
+      velden: [
+        { sleutel: 'wat', label: 'Wat wil je bereiken?', hulp: 'Het resultaat, niet het middel.', lang: true, verplicht: true,
+          voorbeeld: 'bv. Poliklinische verslagen binnen één werkdag' },
+        { sleutel: 'waarom', label: 'Waarom is dit nodig?', voorbeeld: 'bv. verwijzers bellen steeds vaker voor de uitslag' },
+        { sleutel: 'merkbaar', label: 'Waaraan zie je dat het gelukt is?', voorbeeld: 'bv. % verslagen binnen één werkdag' },
+        { sleutel: 'raaktAan', label: 'Raakt aan het plan van', meerkeuze: RAAKT_AAN },
+        { sleutel: 'thema', label: 'Thema', voorbeeld: 'bv. toegang, kwaliteit, opleiding' },
+        { sleutel: 'notitie', label: 'Verder nog iets?', lang: true }
+      ]
+    }
+  };
+  const TEKSTVELDEN = ['wat', 'waar', 'wanneer', 'omvang', 'voorWie', 'waarom', 'merkbaar', 'thema', 'notitie'];
+  const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+
+  function isObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  /** Id zonder tijdstip erin: een notitie draagt alleen maand en jaar. */
+  function maakId() {
+    let s = '';
+    const c = globalThis.crypto;
+    if (c && typeof c.getRandomValues === 'function') {
+      const b = new Uint8Array(9);
+      c.getRandomValues(b);
+      b.forEach((x) => { s += (x % 36).toString(36); });
+    } else {
+      while (s.length < 9) s += Math.floor(Math.random() * 36).toString(36);
+    }
+    return 'n_' + s;
+  }
+
+  function maandNu(datum) {
+    const d = datum && typeof datum.getFullYear === 'function' ? datum : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function geldigeMaand(m) {
+    return typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+  }
+
+  /** "2026-12" wordt "december 2026". */
+  function maandLabel(m) {
+    if (!geldigeMaand(m)) return '';
+    return MAANDEN[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4);
+  }
+
+  function schoneTekst(v, meld, wat) {
+    if (v === undefined || v === null) return '';
+    if (typeof v !== 'string') {
+      if (meld) meld(wat + ' is geen tekst en is weggelaten.');
+      return '';
+    }
+    const t = v.replace(/\r\n?/g, '\n').trim();
+    if (t.length > MAX_TEKST) {
+      if (meld) meld(wat + ' is ingekort tot ' + MAX_TEKST + ' tekens.');
+      return t.slice(0, MAX_TEKST);
+    }
+    return t;
+  }
+
+  function nieuweNotitie(soort) {
+    return normaliseerNotitie({ soort: Object.hasOwn(SOORTEN, soort) ? soort : 'probleem' });
+  }
+
+  /** Maakt van willekeurige invoer een volledige notitie. Meldingen komen in de lijst `meldingen`. */
+  function normaliseerNotitie(n, meldingen) {
+    const bron = isObject(n) ? n : {};
+    const meld = meldingen ? (t) => meldingen.push(t) : null;
+    const uit = {
+      id: typeof bron.id === 'string' && /^[\w.-]{1,60}$/.test(bron.id) ? bron.id : maakId(),
+      soort: Object.hasOwn(SOORTEN, bron.soort) ? bron.soort : 'probleem',
+      maand: geldigeMaand(bron.maand) ? bron.maand : maandNu(),
+      status: bron.status === 'opgepakt' ? 'opgepakt' : 'open',
+      gedeeld: bron.gedeeld === true
+    };
+    if (bron.soort !== undefined && !Object.hasOwn(SOORTEN, bron.soort) && meld) meld('Onbekende soort notitie; als probleem ingelezen.');
+    TEKSTVELDEN.forEach((k) => { uit[k] = schoneTekst(bron[k], meld, 'Het veld "' + k + '"'); });
+    uit.bron = Object.hasOwn(BRONNEN, bron.bron) ? bron.bron : '';
+    uit.raaktAan = Array.isArray(bron.raaktAan) ? RAAKT_AAN.filter((x) => bron.raaktAan.includes(x)) : [];
+    return uit;
+  }
+
+  /** Lijst uit de opslag of uit een bestand: alleen objecten, dubbele ids overgeslagen, begrensd. */
+  function normaliseerLijst(ruw, meldingen) {
+    const meld = (t) => { if (meldingen) meldingen.push(t); };
+    if (!Array.isArray(ruw)) return [];
+    const gezien = new Set();
+    const uit = [];
+    ruw.forEach((item, i) => {
+      if (!isObject(item)) { meld('Notitie ' + (i + 1) + ' is geen notitie en is overgeslagen.'); return; }
+      if (uit.length >= MAX_NOTITIES) return;
+      const n = normaliseerNotitie(item, meldingen);
+      if (gezien.has(n.id)) { meld('Notitie ' + (i + 1) + ' heeft een id dat al voorkomt en is overgeslagen.'); return; }
+      gezien.add(n.id);
+      uit.push(n);
+    });
+    if (ruw.length > MAX_NOTITIES) meld('Er zijn meer dan ' + MAX_NOTITIES + ' notities; de rest is overgeslagen.');
+    return uit;
+  }
+
+  /** Een notitie zonder inhoud in het hoofdveld is niet te bewaren. */
+  function isLeeg(n) {
+    return !n || !String(n.wat || '').trim();
+  }
+
+  /** Heeft het formulier iets wat verloren zou gaan? */
+  function heeftInhoud(n) {
+    if (!n) return false;
+    return TEKSTVELDEN.some((k) => String(n[k] || '').trim()) || Boolean(n.bron) || (Array.isArray(n.raaktAan) && n.raaktAan.length > 0);
+  }
+
+  /** Het bestand dat naar de pc gaat. Geen tijdstip, alleen de maand. */
+  function maakBestand(notities, maand) {
+    return {
+      schemaVersion: SCHEMA_VERSIE,
+      soort: BESTANDSOORT,
+      app: APP_NAAM,
+      maand: geldigeMaand(maand) ? maand : maandNu(),
+      notities: normaliseerLijst(notities).map((n) => {
+        const k = Object.assign({}, n);
+        delete k.gedeeld;
+        return k;
+      })
+    };
+  }
+
+  /** Leest een notitiebestand (tekst of object). Geeft { ok, notities, fouten, waarschuwingen }. */
+  function leesBestand(invoer) {
+    const fout = (t) => ({ ok: false, notities: [], fouten: [t], waarschuwingen: [] });
+    let data = invoer;
+    if (typeof invoer === 'string') {
+      const schoon = invoer.replace(/^﻿/, '').trim();
+      if (!schoon) return fout('Het bestand is leeg.');
+      try {
+        data = JSON.parse(schoon);
+      } catch (e) {
+        return fout('Het bestand is geen notitiebestand en kan niet gelezen worden.');
+      }
+    }
+    if (!isObject(data)) return fout('Het bestand is geen notitiebestand.');
+    if (data.soort !== BESTANDSOORT) {
+      if (data.app === 'lean-analyse' || isObject(data.project)) return fout('Dit is een bestand van de lean-analysetool, geen notitiebestand.');
+      return fout('Dit is geen notitiebestand (het veld "soort" is niet "notities").');
+    }
+    if (data.schemaVersion !== SCHEMA_VERSIE) return fout('Dit notitiebestand heeft een versie die deze app niet kan lezen.');
+    if (!Array.isArray(data.notities)) return fout('Er staan geen notities in het bestand.');
+    const waarschuwingen = [];
+    const notities = normaliseerLijst(data.notities, waarschuwingen);
+    return { ok: true, notities: notities, fouten: [], waarschuwingen: waarschuwingen };
+  }
+
+  /** Voegt notities uit een bestand toe aan de lijst op de telefoon; wat er al staat blijft staan. */
+  function voegSamen(bestaand, nieuw) {
+    const lijst = normaliseerLijst(bestaand);
+    const ids = new Set(lijst.map((n) => n.id));
+    let toegevoegd = 0;
+    let overgeslagen = 0;
+    normaliseerLijst(nieuw).forEach((n) => {
+      if (ids.has(n.id) || lijst.length >= MAX_NOTITIES) { overgeslagen += 1; return; }
+      ids.add(n.id);
+      lijst.push(n);
+      toegevoegd += 1;
+    });
+    return { lijst: lijst, toegevoegd: toegevoegd, overgeslagen: overgeslagen };
+  }
+
+  /* ---------- Hints bij het hoofdveld (dezelfde woorden als de lean-analysetool) ---------- */
+
+  const SIGNAALWOORDEN = [
+    { woord: 'gebrek aan', soort: 'verkapt' },
+    { woord: 'tekort aan', soort: 'verkapt' },
+    { woord: 'te weinig', soort: 'verkapt' },
+    { woord: 'geen', soort: 'verkapt' },
+    { woord: 'meer personeel', soort: 'oplossing' },
+    { woord: 'invoeren', soort: 'oplossing' },
+    { woord: 'implementeren', soort: 'oplossing' },
+    { woord: 'aanschaffen', soort: 'oplossing' },
+    { woord: 'oplossing', soort: 'oplossing' },
+    { woord: 'moeten', soort: 'norm' },
+    { woord: 'moet', soort: 'norm' },
+    { woord: 'omdat', soort: 'oorzaak' },
+    { woord: 'doordat', soort: 'oorzaak' }
+  ];
+  const UITLEG_PROBLEEM = {
+    verkapt: 'Vaak een verkapte oplossing. Schrijf liever wat er gebeurt en wat het gevolg is.',
+    oplossing: 'Klinkt als een oplossing. Die komt later; noteer nu wat je zag.',
+    norm: 'Klinkt als een norm. Beschrijf hoe het nu gaat.',
+    oorzaak: 'Klinkt als een oorzaak. Noteer nu alleen wat er misgaat.'
+  };
+  const UITLEG_JAARPLAN = 'Klinkt als een middel. Wat wil je ermee bereiken?';
+
+  function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /** Niet-blokkerende tips bij het hoofdveld. Bij een jaarplan-idee alleen de middel-woorden. */
+  function controleerWat(soort, t) {
+    const invoer = typeof t === 'string' ? t : '';
+    if (!invoer.trim()) return [];
+    const gevonden = [];
+    SIGNAALWOORDEN.forEach((sw) => {
+      if (soort === 'jaarplan' && sw.soort !== 'oplossing') return;
+      const patroon = sw.woord.split(' ').map(escapeRegex).join('\\s+');
+      const re = new RegExp('(?<![\\p{L}\\p{N}])' + patroon + '(?![\\p{L}\\p{N}])', 'iu');
+      const m = re.exec(invoer);
+      if (m) gevonden.push({ woord: sw.woord, soort: sw.soort, positie: m.index, uitleg: soort === 'jaarplan' ? UITLEG_JAARPLAN : UITLEG_PROBLEEM[sw.soort] });
+    });
+    return gevonden.sort((a, b) => a.positie - b.positie).map((g) => ({ woord: g.woord, soort: g.soort, uitleg: g.uitleg }));
+  }
+
+  /** Grove naamcontrole, gelijk aan die van de lean-analysetool. Alleen een hint. */
+  function lijktOpNaam(t) {
+    const s = (typeof t === 'string' ? t : '').trim();
+    if (!s) return false;
+    if (/(^|[\s(])([Dd]hr|[Mm]w|[Mm]evr|[Mm]evrouw|[Mm]eneer|[Dd]okter|[Dd]r|[Dd]rs|[Pp]rof|[Ii]r)\.?\s+(?:\p{Lu}\.\s*){0,5}(?:(?:van|de|der|den|ter|ten|het|v\.d\.)\s+){0,4}\p{Lu}\p{L}/u.test(s)) return true;
+    if (/(^|[\s(])\p{Lu}\.\s?(?:\p{Lu}\.\s?){0,4}(?:(?:van|de|der|den|ter|ten|het|v\.d\.)\s+){0,4}\p{Lu}\p{Ll}+/u.test(s)) return true;
+    return /\p{Lu}\p{Ll}+\s+(?:(?:van|de|der|den|ter|ten|het|v\.d\.)\s+)*\p{Lu}\p{Ll}+/u.test(s);
+  }
+
+  function lijktOpNaamInTekst(t) {
+    return (typeof t === 'string' ? t : '').split(/[\r\n]+/).some((regel) => lijktOpNaam(regel));
+  }
+
+  /** Eén regel met de ingevulde bijvelden, voor in de lijst. */
+  function samenvatting(n) {
+    if (!n) return '';
+    const delen = n.soort === 'jaarplan'
+      ? [n.waarom, n.merkbaar && 'gelukt als: ' + n.merkbaar, n.raaktAan && n.raaktAan.length ? 'raakt aan: ' + n.raaktAan.join(', ') : '', n.thema && 'thema: ' + n.thema]
+      : [n.waar, n.wanneer, n.omvang, n.voorWie && 'merkt: ' + n.voorWie, n.bron && BRONNEN[n.bron].toLowerCase()];
+    return delen.filter(Boolean).join(' · ');
+  }
+
+  function bestandsnaam(maand, extensie) {
+    return 'lean-notities_' + (geldigeMaand(maand) ? maand : maandNu()) + '.' + (extensie || 'json');
+  }
+
+  function tel(lijst) {
+    const t = { open: 0, opgepakt: 0, nieuw: 0 };
+    (Array.isArray(lijst) ? lijst : []).forEach((n) => {
+      if (n.status === 'opgepakt') t.opgepakt += 1; else t.open += 1;
+      if (n.status !== 'opgepakt' && !n.gedeeld) t.nieuw += 1;
+    });
+    return t;
+  }
+
+  globalThis.NotitieLogic = Object.freeze({
+    SCHEMA_VERSIE, BESTANDSOORT, APP_NAAM, MAX_TEKST, MAX_NOTITIES, SOORTEN, BRONNEN, RAAKT_AAN, TEKSTVELDEN, SIGNAALWOORDEN,
+    maakId, maandNu, maandLabel, nieuweNotitie, normaliseerNotitie, normaliseerLijst, isLeeg, heeftInhoud,
+    maakBestand, leesBestand, voegSamen, controleerWat, lijktOpNaam, lijktOpNaamInTekst, samenvatting, bestandsnaam, tel
+  });
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const L = globalThis.NotitieLogic;
+  const SLEUTEL = { lijst: 'leanNotities.v1.lijst', concept: 'leanNotities.v1.concept' };
+  const $ = (sel, root) => (root || document).querySelector(sel);
+
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => {
+        const v = attrs[k];
+        if (v === undefined || v === null || v === false) return;
+        if (k === 'class') e.className = v;
+        else if (k.slice(0, 2) === 'on' && typeof v === 'function') e.addEventListener(k.slice(2), v);
+        else if (v === true) e.setAttribute(k, '');
+        else e.setAttribute(k, String(v));
+      });
+    }
+    kids.flat(Infinity).forEach((kid) => {
+      if (kid === null || kid === undefined || kid === false) return;
+      e.append(kid instanceof Node ? kid : String(kid));
+    });
+    return e;
+  }
+
+  const S = {
+    lijst: [],
+    concept: L.nieuweNotitie('probleem'),   // wat er nu in het formulier staat
+    bewerkId: null,                          // id van de notitie die gewijzigd wordt, anders null
+    filter: 'open',
+    opslagOk: true
+  };
+
+  /* ---------- Opslag ---------- */
+
+  function lees(sleutel) {
+    try { return localStorage.getItem(sleutel); } catch (e) { return null; }
+  }
+
+  function schrijf(sleutel, waarde) {
+    try {
+      if (waarde === null) localStorage.removeItem(sleutel); else localStorage.setItem(sleutel, waarde);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function toonOpslagfout(aan) {
+    S.opslagOk = !aan;
+    const b = $('#opslagfout');
+    b.hidden = !aan;
+    if (aan) b.textContent = 'Let op: deze telefoon bewaart de notities nu niet. Deel ze met "Naar pc" voordat je de app sluit.';
+  }
+
+  function bewaarLijst() {
+    const ok = schrijf(SLEUTEL.lijst, JSON.stringify(S.lijst));
+    toonOpslagfout(!ok);
+    return ok;
+  }
+
+  function bewaarConcept() {
+    if (S.bewerkId || !L.heeftInhoud(S.concept)) { schrijf(SLEUTEL.concept, null); return; }
+    schrijf(SLEUTEL.concept, JSON.stringify(S.concept));
+  }
+
+  function laad() {
+    let lijst = [];
+    const ruw = lees(SLEUTEL.lijst);
+    if (ruw) {
+      try { lijst = L.normaliseerLijst(JSON.parse(ruw)); } catch (e) { lijst = []; }
+    }
+    S.lijst = lijst;
+    const concept = lees(SLEUTEL.concept);
+    if (concept) {
+      try { S.concept = L.normaliseerNotitie(JSON.parse(concept)); } catch (e) { /* concept weg: leeg formulier */ }
+    }
+    try {
+      localStorage.setItem('leanNotities.v1.proef', '1');
+      localStorage.removeItem('leanNotities.v1.proef');
+    } catch (e) {
+      toonOpslagfout(true);
+    }
+  }
+
+  /* ---------- Meldingen ---------- */
+
+  let toastTimer = null;
+  function toast(tekst, actie, ms) {
+    const t = $('#toast');
+    t.replaceChildren(el('span', null, tekst));
+    if (actie) t.append(el('button', { type: 'button', onclick: () => { t.hidden = true; actie.fn(); } }, actie.tekst));
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, ms || (actie ? 7000 : 3500));
+  }
+
+  function dialoog(titel, inhoud, knoppen) {
+    return new Promise((resolve) => {
+      const d = $('#dialoog');
+      if (d.open) d.close();
+      let klaar = false;
+      const sluit = (w) => { if (klaar) return; klaar = true; d.close(); resolve(w); };
+      d.replaceChildren(
+        el('h2', null, titel),
+        el('div', null, inhoud),
+        el('div', { class: 'knoppen' }, (knoppen || [{ tekst: 'OK', waarde: true, primair: true }]).map((k) =>
+          el('button', { type: 'button', class: (k.primair ? 'primair' : 'gewoon') + (k.gevaar ? ' gevaar' : ''), onclick: () => sluit(k.waarde) }, k.tekst))));
+      d.oncancel = (e) => { e.preventDefault(); sluit(null); };
+      d.showModal();
+    });
+  }
+
+  function bevestig(tekst, ja) {
+    return dialoog('Weet je het zeker?', el('p', null, tekst),
+      [{ tekst: 'Annuleren', waarde: false }, { tekst: ja || 'Ja', waarde: true, gevaar: true }]).then((w) => w === true);
+  }
+
+  /* ---------- Formulier ---------- */
+
+  function tekenFormulier() {
+    const soort = L.SOORTEN[S.concept.soort];
+    document.querySelectorAll('.soortkeuze button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.soort === S.concept.soort)));
+    const f = $('#formulier');
+    f.replaceChildren();
+    const hint = el('div');
+    const werkHint = () => {
+      hint.replaceChildren();
+      const tips = L.controleerWat(S.concept.soort, S.concept.wat);
+      const naam = L.TEKSTVELDEN.some((k) => L.lijktOpNaamInTekst(S.concept[k]));
+      if (tips.length) {
+        hint.append(el('div', { class: 'hint' }, el('strong', null, 'Tip, geen verplichting:'),
+          el('ul', null, tips.map((g) => el('li', null, el('strong', null, '"' + g.woord + '": '), g.uitleg)))));
+      }
+      if (naam) hint.append(el('div', { class: 'hint' }, 'Dit lijkt op een naam. Gebruik liever een rol, zoals "laborant" of "verwijzer".'));
+    };
+    const extra = el('details', null, el('summary', null, 'Meer vastleggen (mag ook later)'));
+    soort.velden.forEach((v, i) => {
+      const doel = i === 0 ? f : extra;
+      const id = 'veld_' + v.sleutel;
+      if (v.keuze || v.meerkeuze) {
+        const opties = v.keuze ? Object.keys(v.keuze).map((k) => [k, v.keuze[k]]) : v.meerkeuze.map((k) => [k, k]);
+        const rij = el('div', { class: 'chips', role: 'group', 'aria-label': v.label });
+        const aan = (k) => (v.keuze ? S.concept[v.sleutel] === k : S.concept[v.sleutel].includes(k));
+        opties.forEach(([k, naam]) => {
+          const b = el('button', { type: 'button', 'aria-pressed': String(aan(k)) }, naam);
+          b.addEventListener('click', () => {
+            if (v.keuze) S.concept[v.sleutel] = aan(k) ? '' : k;
+            else S.concept[v.sleutel] = aan(k) ? S.concept[v.sleutel].filter((x) => x !== k) : S.concept[v.sleutel].concat(k);
+            rij.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(aan(opties[j][0]))));
+            bewaarConcept();
+          });
+          rij.append(b);
+        });
+        doel.append(el('div', { class: 'label' }, v.label), rij);
+        return;
+      }
+      const invoer = v.lang
+        ? el('textarea', { id: id, maxlength: L.MAX_TEKST, placeholder: v.voorbeeld || '', rows: i === 0 ? 4 : 2 })
+        : el('input', { id: id, type: 'text', maxlength: L.MAX_TEKST, placeholder: v.voorbeeld || '', autocomplete: 'off' });
+      invoer.value = S.concept[v.sleutel];
+      invoer.addEventListener('input', () => {
+        S.concept[v.sleutel] = invoer.value;
+        werkHint();
+        bewaarConcept();
+      });
+      doel.append(el('label', { for: id }, v.label, v.hulp ? el('span', { class: 'hulp' }, v.hulp) : null), invoer);
+      if (i === 0) doel.append(hint);
+    });
+    // Staat er al iets in de bijvelden, dan het blok open laten staan.
+    extra.open = soort.velden.slice(1).some((v) => (Array.isArray(S.concept[v.sleutel]) ? S.concept[v.sleutel].length : S.concept[v.sleutel]));
+    f.append(extra);
+    werkHint();
+    $('#btnBewaar').textContent = S.bewerkId ? 'Wijziging bewaren' : 'Bewaar notitie';
+    $('#btnAnnuleer').hidden = !S.bewerkId;
+  }
+
+  function leegFormulier(soort) {
+    S.bewerkId = null;
+    S.concept = L.nieuweNotitie(soort || S.concept.soort);
+    bewaarConcept();
+    tekenFormulier();
+  }
+
+  function kiesSoort(soort) {
+    if (S.concept.soort === soort) return;
+    // De tekst in gedeelde velden (wat, notitie) gaat mee naar het andere format.
+    S.concept = L.normaliseerNotitie(Object.assign({}, S.concept, { soort: soort }));
+    bewaarConcept();
+    tekenFormulier();
+  }
+
+  function bewaarNotitie() {
+    const n = L.normaliseerNotitie(S.concept);
+    if (L.isLeeg(n)) {
+      toast('Vul eerst het bovenste veld in.');
+      const eerste = $('#veld_wat');
+      if (eerste) eerste.focus();
+      return;
+    }
+    if (S.bewerkId) {
+      const i = S.lijst.findIndex((x) => x.id === S.bewerkId);
+      if (i >= 0) {
+        n.id = S.bewerkId;
+        n.maand = S.lijst[i].maand;
+        n.status = S.lijst[i].status;
+        n.gedeeld = false;   // gewijzigd na het delen: telt weer als nieuw voor de pc
+        S.lijst[i] = n;
+      } else {
+        S.lijst.push(n);
+      }
+    } else {
+      if (S.lijst.length >= L.MAX_NOTITIES) { toast('De lijst is vol. Verwijder eerst opgepakte notities via het menu.', null, 7000); return; }
+      n.id = L.maakId();
+      S.lijst.push(n);
+    }
+    const ok = bewaarLijst();
+    const soort = n.soort;
+    leegFormulier(soort);
+    S.filter = n.status === 'opgepakt' ? 'opgepakt' : 'open';
+    tekenLijst();
+    if (ok) toast('Bewaard.');
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+
+  /* ---------- Lijst ---------- */
+
+  function tekenLijst() {
+    const t = L.tel(S.lijst);
+    document.querySelectorAll('[data-filter]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.filter === S.filter));
+      b.textContent = (b.dataset.filter === 'open' ? 'Open' : 'Opgepakt') + ' (' + t[b.dataset.filter] + ')';
+    });
+    $('#btnDeel').textContent = t.nieuw ? 'Naar pc (' + t.nieuw + ')' : 'Naar pc';
+    const doel = $('#lijst');
+    const tonen = S.lijst.filter((n) => n.status === S.filter).reverse();
+    if (!tonen.length) {
+      doel.replaceChildren(el('p', { class: 'leeg' }, S.filter === 'open'
+        ? 'Nog geen open notities. Zie je iets in het proces dat niet loopt, of heb je een idee voor het jaarplan? Noteer het hierboven.'
+        : 'Nog niets opgepakt. Zet een notitie op "Opgepakt" als je er een project of een jaarplandoel van hebt gemaakt.'));
+      return;
+    }
+    doel.replaceChildren(...tonen.map((n) => {
+      const details = L.samenvatting(n);
+      return el('article', { class: 'notitie ' + n.soort + (n.status === 'opgepakt' ? ' opgepakt' : '') },
+        el('div', { class: 'kop' },
+          el('span', { class: 'soort' }, L.SOORTEN[n.soort].naam),
+          el('span', null, L.maandLabel(n.maand)),
+          n.status !== 'opgepakt' && !n.gedeeld ? el('span', { class: 'merk' }, 'nog niet op de pc') : null),
+        el('div', { class: 'wat' }, n.wat),
+        details ? el('div', { class: 'details' }, details) : null,
+        n.notitie ? el('div', { class: 'details' }, n.notitie) : null,
+        el('div', { class: 'acties' },
+          el('button', { type: 'button', class: 'gewoon', onclick: () => wijzig(n.id) }, 'Wijzig'),
+          el('button', { type: 'button', class: 'gewoon', onclick: () => zetStatus(n.id, n.status === 'opgepakt' ? 'open' : 'opgepakt') },
+            n.status === 'opgepakt' ? 'Terug naar open' : 'Opgepakt'),
+          el('button', { type: 'button', class: 'gewoon gevaar', onclick: () => verwijder(n.id) }, 'Verwijder')));
+    }));
+  }
+
+  async function wijzig(id) {
+    const n = S.lijst.find((x) => x.id === id);
+    if (!n) return;
+    if (!S.bewerkId && L.heeftInhoud(S.concept)) {
+      const ok = await bevestig('In het formulier staat nog een notitie die niet bewaard is. Die vervalt als je nu een andere notitie wijzigt.', 'Toch wijzigen');
+      if (!ok) return;
+    }
+    S.bewerkId = id;
+    S.concept = L.normaliseerNotitie(n);
+    schrijf(SLEUTEL.concept, null);
+    tekenFormulier();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function zetStatus(id, status) {
+    const n = S.lijst.find((x) => x.id === id);
+    if (!n) return;
+    n.status = status;
+    bewaarLijst();
+    tekenLijst();
+    toast(status === 'opgepakt' ? 'Verplaatst naar Opgepakt.' : 'Terug bij Open.');
+  }
+
+  function verwijder(id) {
+    const i = S.lijst.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    const weg = S.lijst.splice(i, 1)[0];
+    if (S.bewerkId === id) leegFormulier();
+    bewaarLijst();
+    tekenLijst();
+    toast('Notitie verwijderd.', { tekst: 'Terugzetten', fn: () => {
+      if (S.lijst.some((x) => x.id === weg.id)) return;
+      S.lijst.splice(Math.min(i, S.lijst.length), 0, weg);
+      bewaarLijst();
+      tekenLijst();
+    } });
+  }
+
+  /* ---------- Delen, opslaan en terugzetten ---------- */
+
+  function download(naam, inhoud) {
+    const a = el('a', { href: URL.createObjectURL(new Blob([inhoud], { type: 'application/json' })), download: naam });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  function markeerGedeeld(ids) {
+    S.lijst.forEach((n) => { if (ids.has(n.id)) n.gedeeld = true; });
+    bewaarLijst();
+    tekenLijst();
+  }
+
+  /** Deelt of bewaart het notitiebestand. `opslaan` = niet delen maar als bestand op de telefoon zetten. */
+  async function deelBestand(notities, opslaan) {
+    const maand = L.maandNu();
+    const tekst = JSON.stringify(L.maakBestand(notities, maand), null, 2);
+    const ids = new Set(notities.map((n) => n.id));
+    if (!opslaan && navigator.share && navigator.canShare) {
+      // Android deelt geen .json-bestanden; dezelfde inhoud gaat dan als .txt. De lean-tool en Claude lezen beide.
+      const kandidaten = [
+        new File([tekst], L.bestandsnaam(maand, 'json'), { type: 'application/json' }),
+        new File([tekst], L.bestandsnaam(maand, 'txt'), { type: 'text/plain' })
+      ];
+      const bestand = kandidaten.find((f) => { try { return navigator.canShare({ files: [f] }); } catch (e) { return false; } });
+      if (bestand) {
+        try {
+          await navigator.share({ files: [bestand], title: 'Lean-notities' });
+          markeerGedeeld(ids);
+          toast('Gedeeld. Staat het bestand op de pc? Verwijder het dan uit de app waarmee je het stuurde.', null, 9000);
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+          // Delen lukte niet: verder met opslaan als bestand.
+        }
+      }
+    }
+    try {
+      download(L.bestandsnaam(maand, 'json'), tekst);
+      markeerGedeeld(ids);
+      toast('Bestand gemaakt: ' + L.bestandsnaam(maand, 'json') + '. Kijk in Downloads op je telefoon en zet het over naar de pc.', null, 10000);
+    } catch (e) {
+      toast('Het bestand kon niet gemaakt worden.', null, 7000);
+    }
+  }
+
+  async function deelActie() {
+    const open = S.lijst.filter((n) => n.status !== 'opgepakt');
+    if (!open.length) { toast('Er zijn geen open notities om te delen.'); return; }
+    const nieuw = open.filter((n) => !n.gedeeld);
+    const keuze = await dialoog('Notities naar de pc',
+      el('div', null,
+        el('p', null, 'Je maakt één bestand met je notities. Op de pc lees je het in de lean-analysetool in (knop Importeren), of je geeft het aan Claude.'),
+        el('p', { class: 'klein' }, 'Kies zelf waarmee je deelt. Lees eerst na of er geen namen of patiëntgegevens in staan: wat je deelt, verlaat deze telefoon.')),
+      [{ tekst: 'Annuleren', waarde: null },
+        nieuw.length && nieuw.length < open.length ? { tekst: 'Alleen nieuwe (' + nieuw.length + ')', waarde: 'nieuw' } : null,
+        { tekst: 'Alle open (' + open.length + ')', waarde: 'open', primair: true }].filter(Boolean));
+    if (!keuze) return;
+    deelBestand(keuze === 'nieuw' ? nieuw : open, false);
+  }
+
+  async function terugzetten(bestand) {
+    let tekst;
+    try { tekst = await bestand.text(); } catch (e) { toast('Het bestand kon niet gelezen worden.'); return; }
+    const r = L.leesBestand(tekst);
+    if (!r.ok) {
+      await dialoog('Dit bestand kan niet gelezen worden', el('p', null, r.fouten.join(' ') + ' Er is niets gewijzigd.'));
+      return;
+    }
+    const s = L.voegSamen(S.lijst, r.notities);
+    S.lijst = s.lijst;
+    bewaarLijst();
+    tekenLijst();
+    toast(s.toegevoegd + ' notitie(s) toegevoegd' + (s.overgeslagen ? ', ' + s.overgeslagen + ' stonden er al' : '') + '.', null, 7000);
+  }
+
+  async function menuActie() {
+    const t = L.tel(S.lijst);
+    const keuze = await new Promise((resolve) => {
+      const d = $('#dialoog');
+      if (d.open) d.close();
+      const kies = (w) => { d.close(); resolve(w); };
+      const knop = (tekst, waarde, klasse) => el('button', { type: 'button', class: 'gewoon' + (klasse ? ' ' + klasse : ''), onclick: () => kies(waarde) }, tekst);
+      d.replaceChildren(
+        el('h2', null, 'Menu'),
+        el('div', { class: 'menu' },
+          knop('Opslaan als bestand op deze telefoon', 'opslaan'),
+          knop('Notities terugzetten uit een bestand', 'terugzetten'),
+          knop('Opgepakte notities verwijderen (' + t.opgepakt + ')', 'opruimen', 'gevaar'),
+          knop('Alles wissen op deze telefoon', 'wissen', 'gevaar'),
+          knop('Uitleg', 'uitleg'),
+          knop('Sluiten', null)));
+      d.oncancel = (e) => { e.preventDefault(); kies(null); };
+      d.showModal();
+    });
+    if (keuze === 'opslaan') {
+      if (!S.lijst.length) { toast('Er zijn nog geen notities.'); return; }
+      deelBestand(S.lijst, true);
+    } else if (keuze === 'terugzetten') {
+      $('#terugzetBestand').click();
+    } else if (keuze === 'opruimen') {
+      if (!t.opgepakt) { toast('Er zijn geen opgepakte notities.'); return; }
+      if (!(await bevestig(t.opgepakt + ' opgepakte notitie(s) worden van deze telefoon verwijderd. Dat kan niet ongedaan gemaakt worden.', 'Verwijderen'))) return;
+      S.lijst = S.lijst.filter((n) => n.status !== 'opgepakt');
+      if (S.bewerkId && !S.lijst.some((n) => n.id === S.bewerkId)) leegFormulier();
+      bewaarLijst();
+      tekenLijst();
+      toast('Opgepakte notities verwijderd.');
+    } else if (keuze === 'wissen') {
+      if (!(await bevestig('Alle ' + S.lijst.length + ' notitie(s) en het formulier worden van deze telefoon gewist. Dat kan niet ongedaan gemaakt worden. Zet ze eerst over naar de pc als je ze wilt houden.', 'Alles wissen'))) return;
+      S.lijst = [];
+      schrijf(SLEUTEL.lijst, null);
+      leegFormulier('probleem');
+      tekenLijst();
+      toast('Alles gewist.');
+    } else if (keuze === 'uitleg') {
+      dialoog('Uitleg', el('div', null,
+        el('p', null, el('strong', null, 'Probleem: '), 'iets wat je in het proces ziet haperen. Noteer wat je zag, niet waarom het gebeurt en niet wat eraan moet gebeuren. Dat komt later, in de analyse.'),
+        el('p', null, el('strong', null, 'Jaarplan-idee: '), 'iets wat je volgend jaar wilt bereiken. Noteer het resultaat, niet het middel.'),
+        el('p', null, el('strong', null, 'Naar pc: '), 'maakt één bestand van je open notities. In de lean-analysetool wordt een probleem het begin van een project; een jaarplan-idee geef je aan Claude bij het werken aan het jaarplan.'),
+        el('p', null, el('strong', null, 'Opgepakt: '), 'zet een notitie daar als je er iets mee gedaan hebt. Zo blijft de lijst Open kort.'),
+        el('p', { class: 'klein' }, 'De notities staan alleen op deze telefoon. De app verstuurt zelf niets. Bij een nieuwe telefoon of als je de app-gegevens wist, zijn ze weg: zet ze dus geregeld over.')));
+    }
+  }
+
+  /* ---------- Start ---------- */
+
+  function start() {
+    laad();
+    tekenFormulier();
+    tekenLijst();
+    document.querySelectorAll('.soortkeuze button').forEach((b) => b.addEventListener('click', () => kiesSoort(b.dataset.soort)));
+    document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { S.filter = b.dataset.filter; tekenLijst(); }));
+    $('#btnBewaar').addEventListener('click', bewaarNotitie);
+    $('#btnAnnuleer').addEventListener('click', () => leegFormulier());
+    $('#btnDeel').addEventListener('click', deelActie);
+    $('#btnMenu').addEventListener('click', menuActie);
+    $('#terugzetBestand').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) terugzetten(f);
+    });
+    // Een tweede venster van de app heeft de lijst gewijzigd: hier overnemen.
+    window.addEventListener('storage', (e) => {
+      if (e.key !== null && e.key !== SLEUTEL.lijst) return;
+      const ruw = lees(SLEUTEL.lijst);
+      try { S.lijst = ruw ? L.normaliseerLijst(JSON.parse(ruw)) : []; } catch (err) { return; }
+      if (S.bewerkId && !S.lijst.some((n) => n.id === S.bewerkId)) leegFormulier();
+      tekenLijst();
+    });
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
